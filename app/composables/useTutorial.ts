@@ -3,6 +3,7 @@ export interface CampoGuia {
   como: string
   ejemplo?: string
   evitar?: string
+  selector?: string
 }
 
 export interface PasoGuia {
@@ -12,6 +13,7 @@ export interface PasoGuia {
   ruta: string
   permiso?: string
   campos?: CampoGuia[]
+  pasosFormulario?: number[]
   automatico?: string[]
   acciones?: string[]
 }
@@ -35,6 +37,7 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-inventario"]',
     ruta: '/inventario/nuevo',
     permiso: 'inventario.crear',
+    pasosFormulario: [1, 1, 1, 2, 2, 2, 2],
     campos: [
       {
         etiqueta: 'Nombre del artículo *',
@@ -90,6 +93,7 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-inventario"]',
     ruta: '/inventario/nuevo',
     permiso: 'inventario.crear',
+    pasosFormulario: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4],
     campos: [
       {
         etiqueta: 'Tipo de control',
@@ -275,16 +279,19 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-apartado"]',
     ruta: '/apartados/nuevo',
     permiso: 'apartados.crear',
+    pasosFormulario: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
     campos: [
       {
         etiqueta: 'Nuevo / Registrado',
         como: 'Registrado usa un solicitante ya dado de alta. Nuevo crea uno con los datos que escribas.',
-        ejemplo: 'Registrado si el solicitante ya aparece en el catálogo'
+        ejemplo: 'Registrado si el solicitante ya aparece en el catálogo',
+        selector: 'boton:Nuevo'
       },
       {
         etiqueta: 'Selecciona un solicitante',
-        como: 'Obligatorio solo en modo Registrado.',
-        ejemplo: 'Solicitante con número de control C12345678'
+        como: 'Obligatorio solo en modo Registrado. Pulsa Registrado en la parte superior para ver este campo.',
+        ejemplo: 'Solicitante con número de control C12345678',
+        selector: 'boton:Registrado'
       },
       {
         etiqueta: 'Tipo de solicitante',
@@ -339,16 +346,19 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-prestamo"]',
     ruta: '/prestamos/nuevo',
     permiso: 'prestamos.solicitar',
+    pasosFormulario: [1, 1, 2, 2, 2, 2, 2, 2],
     campos: [
       {
         etiqueta: 'Inventario disponible / Apartado confirmado',
         como: 'Elige el origen en la primera etapa. Directo permite seleccionar bienes; Apartado usa una reserva vigente.',
-        ejemplo: 'Inventario disponible'
+        ejemplo: 'Inventario disponible',
+        selector: 'boton:Inventario disponible'
       },
       {
         etiqueta: 'Apartado confirmado',
-        como: 'Obligatorio solo si elegiste Apartado confirmado.',
-        ejemplo: 'Apartado APA-2026-0003 en estado apartado'
+        como: 'Obligatorio solo si elegiste Apartado confirmado. Pulsa Apartado confirmado para ver este campo.',
+        ejemplo: 'Apartado APA-2026-0003 en estado apartado',
+        selector: 'boton:Apartado confirmado'
       },
       {
         etiqueta: 'Artículo disponible *',
@@ -398,16 +408,19 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-prestamo"]',
     ruta: '/prestamos/nuevo',
     permiso: 'prestamos.solicitar',
+    pasosFormulario: [3, 3, 3, 3, 4, 4],
     campos: [
       {
         etiqueta: 'Solicitante registrado / Nuevo solicitante',
         como: 'Selecciona una cuenta existente o captura los datos de una persona nueva.',
-        ejemplo: 'Solicitante registrado'
+        ejemplo: 'Solicitante registrado',
+        selector: 'boton:Solicitante registrado'
       },
       {
         etiqueta: 'Selecciona un solicitante',
-        como: 'Obligatorio en modo registrado.',
-        ejemplo: 'Solicitante con control C12345678'
+        como: 'Obligatorio en modo registrado. Pulsa Solicitante registrado para ver este campo.',
+        ejemplo: 'Solicitante con control C12345678',
+        selector: 'boton:Solicitante registrado'
       },
       {
         etiqueta: 'Tipo de solicitante, Nombre, Apellidos, Teléfono, Correo',
@@ -501,6 +514,7 @@ const PASOS: PasoGuia[] = [
     selector: '[data-tutorial="wizard-incidencia"]',
     ruta: '/incidencias/nuevo',
     permiso: 'incidencias.registrar',
+    pasosFormulario: [1, 1, 1, 1, 1, 2, 2, 2, 2, 0],
     campos: [
       {
         etiqueta: 'Artículo *',
@@ -631,7 +645,8 @@ const PASOS: PasoGuia[] = [
       {
         etiqueta: 'Nombre * (proveedores)',
         como: 'Nombre o razón social del proveedor. De 2 a 160 caracteres.',
-        ejemplo: 'Proveedor de cómputo del sur'
+        ejemplo: 'Proveedor de cómputo del sur',
+        selector: 'label:Nombre'
       },
       {
         etiqueta: 'RFC',
@@ -906,29 +921,40 @@ const PASOS: PasoGuia[] = [
     ]
   },
   {
-    titulo: 'Tu cuenta',
-    texto: 'Desde el menú de cuenta cambias tu contraseña, vuelves a abrir esta guía y cierras sesión de forma segura.',
-    selector: '[data-tutorial="cuenta-trigger"]',
-    ruta: '/',
+    titulo: 'Cambiar contraseña',
+    texto: 'Define una contraseña propia. Este paso aparece sola al primer ingreso y también desde el menú de cuenta.',
+    selector: 'main form',
+    ruta: '/cambiar-password',
     campos: [
       {
         etiqueta: 'Contraseña actual *',
         como: 'La contraseña vigente de tu cuenta antes del cambio.',
-        ejemplo: 'Sigai.Admin.2026!'
+        ejemplo: 'Tu contraseña vigente'
       },
       {
         etiqueta: 'Contraseña nueva *',
         como: 'Entre 10 y 200 caracteres, con al menos una letra y un número. Debe diferir de la anterior.',
-        ejemplo: 'Seguro2026'
+        ejemplo: 'Seguro2026',
+        evitar: 'La contraseña inicial o una contraseña corta sin números.'
       },
       {
         etiqueta: 'Confirmar contraseña *',
         como: 'Repite exactamente la contraseña nueva.',
-        ejemplo: 'Seguro2026'
+        ejemplo: 'Seguro2026',
+        evitar: 'Una versión distinta con espacios o mayúsculas cambiadas.'
       }
     ],
     acciones: [
-      'Guardar y volver a ingresar cierra las sesiones y te devuelve al inicio de sesión.',
+      'Guardar y volver a ingresar cierra las sesiones y te devuelve al inicio de sesión.'
+    ]
+  },
+  {
+    titulo: 'Tu cuenta',
+    texto: 'Desde el menú de cuenta cambias tu contraseña, vuelves a abrir esta guía y cierras sesión de forma segura.',
+    selector: '[data-tutorial="cuenta-trigger"]',
+    ruta: '/',
+    acciones: [
+      'Cambiar contraseña abre el formulario de seguridad de la cuenta.',
       'Guía rápida vuelve a mostrar este recorrido cuando lo necesites.',
       'Cerrar sesión pide confirmación porque se pierden los cambios sin guardar.'
     ]
@@ -937,6 +963,7 @@ const PASOS: PasoGuia[] = [
 
 const activo = ref(false)
 const indice = ref(0)
+const campoIndice = ref(0)
 let vigilandoRuta = false
 let vigilandoAuto = false
 let ultimoUsuarioAuto: number | null = null
@@ -947,15 +974,25 @@ export function useTutorial() {
   const shell = useShell()
   const pasos = computed(() => PASOS.filter((paso) => !paso.permiso || auth.tienePermiso(paso.permiso)))
   const paso = computed(() => pasos.value[indice.value] ?? null)
-  const esUltimo = computed(() => indice.value >= pasos.value.length - 1)
+  const campos = computed(() => paso.value?.campos ?? [])
+  const campoActual = computed(() => campos.value[campoIndice.value] ?? null)
+  const totalCampos = computed(() => campos.value.length)
+  const selector = computed(() => {
+    const campo = campoActual.value
+    if (!campo) return paso.value?.selector ?? ''
+    return campo.selector ?? `label:${campo.etiqueta}`
+  })
+  const esUltimo = computed(() => indice.value >= pasos.value.length - 1 && !campoActual.value)
 
   function abrir() {
     indice.value = 0
+    campoIndice.value = 0
     activo.value = true
   }
 
   async function finalizar() {
     activo.value = false
+    campoIndice.value = 0
     try {
       await auth.marcarTutorial(true)
     } catch {
@@ -964,20 +1001,33 @@ export function useTutorial() {
   }
 
   function retroceder() {
-    if (indice.value > 0) indice.value -= 1
+    if (campoIndice.value > 0) {
+      campoIndice.value -= 1
+      return
+    }
+    if (indice.value > 0) {
+      indice.value -= 1
+      const total = pasos.value[indice.value]?.campos?.length ?? 0
+      campoIndice.value = total > 0 ? total : 0
+    }
   }
 
   async function siguiente() {
+    if (campoActual.value && campoIndice.value < totalCampos.value - 1) {
+      campoIndice.value += 1
+      return
+    }
     if (esUltimo.value) {
       await finalizar()
       return
     }
     indice.value += 1
+    campoIndice.value = 0
   }
 
   if (import.meta.client && !vigilandoRuta) {
     vigilandoRuta = true
-    watch([activo, indice], async () => {
+    watch([activo, () => paso.value?.ruta, campoIndice], async () => {
       if (!activo.value || !paso.value) return
       shell.mostrar()
       if (ruta.path !== paso.value.ruta) await navigateTo(paso.value.ruta)
@@ -1001,5 +1051,8 @@ export function useTutorial() {
     }, { immediate: true })
   }
 
-  return { activo, indice, pasos, paso, esUltimo, abrir, siguiente, retroceder, finalizar, observarPrimerAcceso }
+  return {
+    activo, indice, campoIndice, pasos, paso, campos, campoActual, totalCampos, selector,
+    esUltimo, abrir, siguiente, retroceder, finalizar, observarPrimerAcceso
+  }
 }

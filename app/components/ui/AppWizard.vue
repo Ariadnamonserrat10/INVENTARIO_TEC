@@ -37,6 +37,16 @@ function anterior() {
 function irA(indice: number) {
   if (indice <= actual.value) emit('update:modelValue', indice)
 }
+
+const tutorial = useTutorial()
+function atenderTutorial(evento: Event) {
+  const indice = (evento as CustomEvent<{ indice?: number }>).detail?.indice
+  if (!tutorial.activo.value || typeof indice !== 'number') return
+  const destino = Math.max(0, Math.min(indice, props.pasos.length - 1))
+  if (destino !== actual.value) emit('update:modelValue', destino)
+}
+onMounted(() => window.addEventListener('sigai:tutorial-paso', atenderTutorial))
+onUnmounted(() => window.removeEventListener('sigai:tutorial-paso', atenderTutorial))
 </script>
 
 <template>
