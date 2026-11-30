@@ -45,6 +45,11 @@ watch(() => auth.usuario.value, (usuario) => {
   form.identidad = [usuario.nombre, usuario.apellidos].filter(Boolean).join(' ').trim()
 }, { immediate: true })
 
+const cambios = useCambiosSinGuardar([form, solicitante, detalles, acepto, modoOrigen, modoSolicitante], {
+  mensaje: 'La solicitud todavía no se guarda. ¿Quieres salir y perder los datos capturados?'
+})
+cambios.protegerRuta()
+
 const pasos = computed(() => modoOrigen.value === 'directo'
   ? [
       { titulo: 'Origen', descripcion: 'Tipo de solicitud', Icono: PackagePlus },
@@ -74,6 +79,7 @@ onMounted(async () => {
     terminos.value = ter.filter((t) => t.activo)
     if (solicitantes.value.length) form.solicitante_id = String(solicitantes.value[0]!.id)
     if (articulos.value.length) detalles.value[0]!.inventario_id = String(articulos.value[0]!.id)
+    cambios.sincronizar()
   } catch {
     error.value = 'No se pudieron cargar catálogos, inventario o términos. Verifica la configuración inicial.'
   }
@@ -147,6 +153,7 @@ async function guardar() {
       method: 'POST', credentials: 'include', body: cuerpo
     })
     notificar(`Solicitud ${creado.folio} registrada.`, 'exito')
+    cambios.sincronizar()
     await navigateTo(`/prestamos/${creado.id}`)
   } catch (e) {
     error.value = (e as { statusMessage?: string })?.statusMessage ?? 'No se pudo registrar la solicitud. Revisa disponibilidad, solicitante y términos.'
@@ -174,7 +181,7 @@ async function guardar() {
 
     <AlertBanner v-if="error" tono="error" titulo="Revisa la solicitud" :texto="error" cerrable @cerrar="error = ''" />
 
-    <form novalidate @submit.prevent="guardar">
+    <form novalidate data-tutorial="wizard-prestamo" @submit.prevent="guardar">
       <AppWizard v-model="paso" :pasos="pasos" :validos="validos" :finalizando="enviando" texto-finalizar="Registrar solicitud">
         <template #paso-1>
           <AppCard titulo="Origen de la solicitud" kicker="Paso 01" :Icono="pasos[0]!.Icono">

@@ -24,6 +24,11 @@ const form = reactive({
   tipo: 'danado', gravedad: 'media', cantidad: '1', descripcion: ''
 })
 
+const cambios = useCambiosSinGuardar([form, evidencia], {
+  mensaje: 'El reporte todavía no se guarda. ¿Quieres salir y perder los datos capturados?'
+})
+cambios.protegerRuta()
+
 const tipos = [
   { value: 'danado', label: 'Daño' }, { value: 'extraviado', label: 'Extravío' },
   { value: 'incompleto', label: 'Incompleto' }, { value: 'mantenimiento', label: 'Mantenimiento' }, { value: 'otro', label: 'Otro' }
@@ -50,6 +55,7 @@ onMounted(async () => {
     const desdePrestamo = Number(ruta.query.prestamo)
     if (desdePrestamo > 0) form.prestamo_id = String(desdePrestamo)
     if (articulos.value.length) form.inventario_id = String(articulos.value[0]!.id)
+    cambios.sincronizar()
   } catch {
     error.value = 'No se pudieron cargar el inventario o los expedientes relacionados.'
   }
@@ -106,6 +112,7 @@ async function guardar() {
       method: 'POST', credentials: 'include', body: cuerpo
     })
     notificar(`Incidencia ${creado.folio} registrada.`, 'exito')
+    cambios.sincronizar()
     await navigateTo(`/incidencias/${creado.id}`)
   } catch (e) {
     error.value = (e as { statusMessage?: string })?.statusMessage ?? 'No se pudo registrar la incidencia.'
@@ -133,7 +140,7 @@ async function guardar() {
 
     <AlertBanner v-if="error" tono="error" titulo="Revisa el reporte" :texto="error" cerrable @cerrar="error = ''" />
 
-    <form novalidate @submit.prevent="guardar">
+    <form novalidate data-tutorial="wizard-incidencia" @submit.prevent="guardar">
       <AppWizard v-model="paso" :pasos="pasos" :validos="validos" :finalizando="enviando" texto-finalizar="Registrar incidencia">
         <template #paso-1>
           <AppCard titulo="Bien afectado" kicker="Paso 01" :Icono="pasos[0]!.Icono">

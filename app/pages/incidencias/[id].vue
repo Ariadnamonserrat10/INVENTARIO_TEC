@@ -69,6 +69,20 @@ const origenes = [
   { value: 'cantidad_prestada', label: 'Prestada' }
 ]
 
+const cambios = useCambiosSinGuardar([resolucion], {
+  mensaje: 'La resolución no se ha guardado. ¿Quieres salir y perderla?'
+})
+cambios.protegerRuta()
+
+async function alternarResolucion() {
+  if (mostrandoResolver.value) {
+    if (await cambios.confirmarDescartar()) mostrandoResolver.value = false
+    return
+  }
+  mostrandoResolver.value = true
+  cambios.sincronizar()
+}
+
 function etiqueta(valor: string) {
   return ({
     danado: 'Daño', extraviado: 'Extravío', incompleto: 'Incompleto',
@@ -80,6 +94,16 @@ function etiqueta(valor: string) {
 }
 
 async function accion(nombre: 'atender' | 'resolver') {
+  if (nombre === 'resolver' && resolucion.decision === 'baja') {
+    const { pedir } = useConfirmacion()
+    const acepta = await pedir({
+      titulo: 'Baja definitiva',
+      mensaje: `Se dará de baja ${data.value?.incidencia.cantidad ?? 1} unidad(es). La decisión quedará en la auditoría y no se puede deshacer. ¿Continuar?`,
+      aceptar: 'Confirmar baja',
+      tono: 'danger'
+    })
+    if (!acepta) return
+  }
   fallo.value = ''
   mensaje.value = ''
   procesando.value = true
@@ -94,6 +118,7 @@ async function accion(nombre: 'atender' | 'resolver') {
     })
     mensaje.value = nombre === 'atender' ? 'Incidencia tomada para atención.' : 'Incidencia resuelta y existencias actualizadas.'
     mostrandoResolver.value = false
+    cambios.sincronizar()
     await refresh()
   } catch (e) {
     fallo.value = (e as { statusMessage?: string })?.statusMessage ?? 'No se pudo completar la operación.'
@@ -145,7 +170,7 @@ async function accion(nombre: 'atender' | 'resolver') {
               v-if="auth.tienePermiso('incidencias.resolver') && ['registrada', 'en_atencion'].includes(data.incidencia.estado)"
               variant="secondary"
               :loading="procesando"
-              @click="mostrandoResolver = !mostrandoResolver"
+              @click="alternarResolucion"
             >
               Resolver
             </AppButton>

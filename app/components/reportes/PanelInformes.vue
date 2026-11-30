@@ -166,7 +166,7 @@ async function exportarCsv() {
       <button class="mt-2 underline" @click="refresh()">Reintentar</button>
     </AlertBanner>
 
-    <form class="sigai-panel mt-5 p-4" @submit.prevent="refresh()">
+    <form class="sigai-panel mt-5 p-4" data-tutorial="reportes-filtros" @submit.prevent="refresh()">
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <AppInput v-model="form.q" label="Buscar" placeholder="Folio, artículo, solicitante…" />
         <AppInput v-model="form.desde" label="Desde" type="date" />

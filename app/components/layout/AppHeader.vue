@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {
-  ArrowRight, Bell, ChevronDown, ClipboardList, FileBarChart2,
+  ArrowRight, Bell, BookOpen, ChevronDown, ClipboardList, FileBarChart2,
   LogOut, PackagePlus, Search, Settings2, ShieldCheck,
   Undo2, TriangleAlert, UserRound, Boxes
 } from '@lucide/vue'
@@ -148,6 +148,23 @@ onUnmounted(() => {
 })
 
 const iniciales = computed(() => `${auth.usuario.value?.nombre?.[0] ?? 'S'}${auth.usuario.value?.apellidos?.[0] ?? 'A'}`.toUpperCase())
+
+async function cerrarSesion() {
+  cuentaAbierta.value = false
+  const { pedir } = useConfirmacion()
+  const acepta = await pedir({
+    titulo: 'Cerrar sesión',
+    mensaje: 'Se cerrará tu sesión y se perderán los cambios que no hayas guardado. ¿Continuar?',
+    aceptar: 'Cerrar sesión',
+    tono: 'danger'
+  })
+  if (acepta) await auth.logout()
+}
+
+function abrirGuia() {
+  cuentaAbierta.value = false
+  useTutorial().abrir()
+}
 </script>
 
 <template>
@@ -223,6 +240,7 @@ const iniciales = computed(() => `${auth.usuario.value?.nombre?.[0] ?? 'S'}${aut
             class="flex items-center gap-2 rounded-lg border border-transparent p-1 pr-2 transition-colors hover:border-[var(--sigai-border)] hover:bg-[var(--sigai-surface)]"
             :aria-expanded="cuentaAbierta"
             aria-label="Menú de cuenta"
+            data-tutorial="cuenta-trigger"
             @click="cuentaAbierta = !cuentaAbierta"
           >
             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--sigai-primary)] font-display text-sm font-bold text-[var(--sigai-primary-text)]">{{ iniciales }}</span>
@@ -233,7 +251,7 @@ const iniciales = computed(() => `${auth.usuario.value?.nombre?.[0] ?? 'S'}${aut
             <component :is="ChevronDown" :size="14" class="hidden text-[var(--sigai-faint)] xl:block" />
           </button>
           <Transition name="sigai-pop">
-            <div v-if="cuentaAbierta" class="sigai-panel-elevado absolute right-0 top-[calc(100%+10px)] z-50 w-64 p-2" role="menu" aria-label="Menú de cuenta">
+            <div v-if="cuentaAbierta" class="sigai-panel-elevado absolute right-0 top-[calc(100%+10px)] z-50 w-64 p-2" role="menu" aria-label="Menú de cuenta" data-tutorial="cuenta-menu">
               <div class="border-b border-[var(--sigai-border)] px-3 py-3">
                 <p class="text-sm font-bold">@{{ auth.usuario.value?.nombre_usuario }}</p>
                 <p class="mt-0.5 truncate text-[0.68rem] text-[var(--sigai-faint)]">{{ auth.usuario.value?.correo }}</p>
@@ -244,7 +262,10 @@ const iniciales = computed(() => `${auth.usuario.value?.nombre?.[0] ?? 'S'}${aut
               <NuxtLink v-if="auth.tienePermiso('configuracion.ver')" to="/configuracion" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-[var(--sigai-surface)]" role="menuitem" @click="cuentaAbierta = false">
                 <component :is="Settings2" :size="16" /> Configuración
               </NuxtLink>
-              <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-[var(--sigai-danger)] hover:bg-[var(--sigai-danger-soft)]" role="menuitem" @click="auth.logout()">
+              <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[var(--sigai-surface)]" role="menuitem" @click="abrirGuia">
+                <component :is="BookOpen" :size="16" /> Guía rápida
+              </button>
+              <button type="button" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-[var(--sigai-danger)] hover:bg-[var(--sigai-danger-soft)]" role="menuitem" data-tutorial="cuenta-logout" @click="cerrarSesion">
                 <component :is="LogOut" :size="16" /> Cerrar sesión
               </button>
             </div>
@@ -255,7 +276,7 @@ const iniciales = computed(() => `${auth.usuario.value?.nombre?.[0] ?? 'S'}${aut
   </header>
 
   <!-- Buscador global -->
-  <AppModal :visible="paletaAbierta" titulo="Buscar en SIGAI" subtitulo="Escribe para filtrar módulos y pulsa Enter" ancho="max-w-xl" @cerrar="paletaAbierta = false">
+  <AppModal :visible="paletaAbierta" titulo="Buscar en SIGAI" subtitulo="Escribe para filtrar módulos y pulsa Enter" ancho="max-w-xl" data-tutorial="paleta" @cerrar="paletaAbierta = false">
     <div class="relative">
       <component :is="Search" :size="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--sigai-faint)]" />
       <input

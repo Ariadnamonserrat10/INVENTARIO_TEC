@@ -110,6 +110,11 @@ watch(catalogos, (valor) => {
 })
 iniciarFormulario()
 
+const cambios = useCambiosSinGuardar([formulario], {
+  mensaje: 'El registro nuevo no se ha guardado. ¿Quieres salir y perder los datos?'
+})
+cambios.protegerRuta()
+
 async function crear() {
   fallo.value = ''
   mensaje.value = ''
@@ -124,6 +129,7 @@ async function crear() {
     mensaje.value = 'Registro creado correctamente.'
     await cargar()
     iniciarFormulario()
+    cambios.sincronizar()
   } catch (e) {
     fallo.value = (e as { statusMessage?: string })?.statusMessage ?? 'No se pudo crear el registro. Revisa códigos únicos y campos obligatorios.'
   } finally {
@@ -132,6 +138,16 @@ async function crear() {
 }
 
 async function alternar(registro: Registro) {
+  const { pedir } = useConfirmacion()
+  const acepta = await pedir({
+    titulo: registro.activo === false ? 'Activar registro' : 'Desactivar registro',
+    mensaje: registro.activo === false
+      ? 'El registro volverá a estar disponible para nuevas capturas.'
+      : 'El registro dejará de usarse en nuevas capturas; su historial se conserva. ¿Continuar?',
+    aceptar: registro.activo === false ? 'Activar' : 'Desactivar',
+    tono: registro.activo === false ? 'normal' : 'danger'
+  })
+  if (!acepta) return
   fallo.value = ''
   mensaje.value = ''
   try {
@@ -169,7 +185,7 @@ function valorCelda(registro: Registro, columna: string) {
     <AlertBanner v-if="mensaje" tono="exito" titulo="Registro guardado" :texto="mensaje" class="mt-6" />
 
     <div class="mt-6 grid gap-5 lg:grid-cols-[minmax(280px,0.9fr)_1.4fr]">
-      <form v-if="auth.tienePermiso('configuracion.editar')" class="sigai-panel h-fit p-5" @submit.prevent="crear">
+      <form v-if="auth.tienePermiso('configuracion.editar')" class="sigai-panel h-fit p-5" data-tutorial="catalogo-form" @submit.prevent="crear">
         <h2 class="border-b border-[var(--sigai-border)] pb-3 text-lg font-bold">Nuevo · {{ definitiva.etiqueta }}</h2>
         <div class="mt-4 space-y-4">
           <AppInput
@@ -190,7 +206,7 @@ function valorCelda(registro: Registro, columna: string) {
           <p class="sigai-kicker">{{ definitiva.etiqueta }}</p>
           <span class="text-xs text-[var(--sigai-muted)]">{{ registros.length }} registro(s)</span>
         </div>
-        <table class="sigai-table">
+        <table class="sigai-table" data-tutorial="catalogo-tabla">
           <thead>
             <tr>
               <th v-for="columna in definitiva.columnas" :key="columna">{{ columna.replace(/_/g, ' ') }}</th>

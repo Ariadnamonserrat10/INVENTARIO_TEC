@@ -13,6 +13,10 @@
     "setup:db": "node scripts/setup-db.mjs",
     "migrate": "node scripts/migrate.mjs",
     "seed": "node scripts/seed.mjs",
+    "preparar:instalacion": "node scripts/preparar-instalacion.mjs",
+    "instalar": "node scripts/instalar.mjs",
+    "iniciar": "node scripts/iniciar.mjs",
+    "limpiar:bd": "node scripts/limpiar-bd.mjs --confirmar",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
     "check": "npm run typecheck && npm test"

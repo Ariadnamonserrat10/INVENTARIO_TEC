@@ -23,6 +23,16 @@ const mensaje = ref('')
 const fallo = ref('')
 const procesando = ref(false)
 
+const cambios = useCambiosSinGuardar([marcados], {
+  mensaje: 'Los permisos cambiaron pero no se guardaron. ¿Quieres salir y perderlos?'
+})
+cambios.protegerRuta()
+const confirmarCierre = () => cambios.confirmarDescartar()
+
+async function cancelarEdicion() {
+  if (await cambios.confirmarDescartar()) editando.value = null
+}
+
 const { data, pending, error } = await useAsyncData<{ roles: Rol[]; permisos: Permiso[] }>(
   'roles-del-sistema',
   () => $fetch('/api/roles', { credentials: 'include' }),
@@ -56,6 +66,7 @@ function abrir(rol: Rol) {
   for (const permiso of permisos.value) marcados[permiso.codigo] = rol.permisos.includes(permiso.codigo)
   mensaje.value = ''
   fallo.value = ''
+  cambios.sincronizar()
 }
 
 async function guardar() {
@@ -70,6 +81,7 @@ async function guardar() {
     })
     roles.value = roles.value.map((item) => item.id === actualizado.id ? actualizado : item)
     mensaje.value = `Permisos de ${actualizado.nombre} actualizados.`
+    cambios.sincronizar()
     editando.value = null
   } catch (e) {
     fallo.value = auth.mensajeDe(e, 'No se pudieron guardar los permisos.')
@@ -116,7 +128,7 @@ async function guardar() {
           <p v-if="!modulosDelRol(rol).length" class="text-xs text-[var(--sigai-muted)]">Sin permisos asignados.</p>
         </div>
         <AppButton v-if="rol.codigo !== 'superadministrador' && auth.tienePermiso('roles.editar')"
-          variant="secondary" block class="mt-5" @click="abrir(rol)">Editar permisos</AppButton>
+          variant="secondary" block class="mt-5" data-tutorial="roles-editar" @click="abrir(rol)">Editar permisos</AppButton>
         <p v-else-if="rol.codigo === 'superadministrador'" class="mt-5 text-[0.68rem] text-[var(--sigai-muted)]">
           Acceso completo por diseño; no editable desde esta vista.
         </p>
@@ -128,6 +140,8 @@ async function guardar() {
       :titulo="`Permisos · ${editando?.nombre ?? ''}`"
       subtitulo="Selecciona los accesos que tendrá el rol"
       ancho="max-w-3xl"
+      data-tutorial="roles-modal"
+      :before-close="confirmarCierre"
       @cerrar="editando = null"
     >
       <form @submit.prevent="guardar">
@@ -143,7 +157,7 @@ async function guardar() {
           </div>
         </div>
         <div class="mt-5 flex justify-end gap-2 border-t border-[var(--sigai-border)] pt-4">
-          <AppButton type="button" variant="ghost" @click="editando = null">Cancelar</AppButton>
+          <AppButton type="button" variant="ghost" @click="cancelarEdicion">Cancelar</AppButton>
           <AppButton type="submit" :loading="procesando">Guardar permisos</AppButton>
         </div>
       </form>

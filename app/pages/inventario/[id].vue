@@ -38,9 +38,36 @@ const procesando = ref(false)
 const entrada = reactive({ cantidad: '1', motivo: '', observaciones: '' })
 const ajuste = reactive({ delta: '1', motivo: '', observaciones: '' })
 const transferencia = reactive({ area_destino_id: '', cantidad: '1', motivo: '', observaciones: '' })
+const editando = ref(false)
+const edicion = reactive({ nombre_articulo: '', descripcion: '', marca: '', modelo: '', numero_serie: '', responsable_resguardo: '', observaciones: '' })
+
+const cambios = useCambiosSinGuardar([edicion, entrada, ajuste, transferencia], {
+  mensaje: 'Hay datos sin guardar en esta ficha. ¿Quieres salir y perderlos?'
+})
+cambios.protegerRuta()
+
+async function cambiarAccion(nueva: 'entrada' | 'ajuste' | 'transferencia') {
+  if (!(await cambios.confirmarDescartar())) return
+  accion.value = accion.value === nueva ? null : nueva
+  if (accion.value) cambios.sincronizar()
+}
+
+async function cancelarMovimiento() {
+  if (await cambios.confirmarDescartar()) accion.value = null
+}
 
 async function ejecutarMovimiento() {
   if (!accion.value) return
+  if (accion.value === 'ajuste' && Number(ajuste.delta) < 0) {
+    const { pedir } = useConfirmacion()
+    const acepta = await pedir({
+      titulo: 'Baja de existencias',
+      mensaje: `Se darán de baja ${Math.abs(Number(ajuste.delta))} unidad(es). Esta operación queda en la auditoría y no se puede deshacer. ¿Continuar?`,
+      aceptar: 'Registrar baja',
+      tono: 'danger'
+    })
+    if (!acepta) return
+  }
   fallo.value = ''
   mensaje.value = ''
   procesando.value = true
@@ -55,6 +82,7 @@ async function ejecutarMovimiento() {
     })
     mensaje.value = `Operación registrada con folio ${r.folio}.`
     accion.value = null
+    cambios.sincronizar()
     await refresh()
   } catch (e) {
     fallo.value = 'No se pudo registrar la operación. Verifica las cantidades y el motivo.'
@@ -63,8 +91,6 @@ async function ejecutarMovimiento() {
   }
 }
 
-const editando = ref(false)
-const edicion = reactive({ nombre_articulo: '', descripcion: '', marca: '', modelo: '', numero_serie: '', responsable_resguardo: '', observaciones: '' })
 function abrirEdicion() {
   const a = data.value?.articulo
   if (!a) return
@@ -76,6 +102,11 @@ function abrirEdicion() {
   edicion.responsable_resguardo = String(a.responsable_resguardo ?? '')
   edicion.observaciones = String(a.observaciones ?? '')
   editando.value = true
+  cambios.sincronizar()
+}
+
+async function cancelarEdicion() {
+  if (await cambios.confirmarDescartar()) editando.value = false
 }
 async function guardarEdicion() {
   fallo.value = ''
@@ -85,6 +116,7 @@ async function guardarEdicion() {
     await $fetch(`/api/inventario/${id.value}`, { method: 'PATCH', credentials: 'include', body: { ...edicion } })
     mensaje.value = 'Datos actualizados y auditados.'
     editando.value = false
+    cambios.sincronizar()
     await refresh()
   } catch {
     fallo.value = 'No se pudo actualizar el artículo.'
@@ -219,7 +251,7 @@ function etiquetaMovimiento(tipo: string) {
           <div class="md:col-span-2"><AppInput v-model="edicion.observaciones" label="Observaciones" /></div>
           <div class="flex gap-3 md:col-span-2">
             <AppButton type="submit" :loading="procesando">Guardar cambios</AppButton>
-            <AppButton variant="ghost" @click="editando = false">Cancelar</AppButton>
+            <AppButton variant="ghost" @click="cancelarEdicion">Cancelar</AppButton>
           </div>
         </form>
 
@@ -246,9 +278,9 @@ function etiquetaMovimiento(tipo: string) {
       <section v-if="auth.tienePermiso('inventario.movimientos')" class="sigai-panel mt-8 p-6">
         <p class="sigai-kicker">Operaciones de inventario</p>
         <div class="mt-4 flex flex-wrap gap-2">
-          <AppButton variant="secondary" @click="accion = accion === 'entrada' ? null : 'entrada'">Registrar entrada</AppButton>
-          <AppButton variant="secondary" @click="accion = accion === 'ajuste' ? null : 'ajuste'">Registrar ajuste</AppButton>
-          <AppButton variant="secondary" @click="accion = accion === 'transferencia' ? null : 'transferencia'">Transferir</AppButton>
+          <AppButton variant="secondary" @click="cambiarAccion('entrada')">Registrar entrada</AppButton>
+          <AppButton variant="secondary" @click="cambiarAccion('ajuste')">Registrar ajuste</AppButton>
+          <AppButton variant="secondary" @click="cambiarAccion('transferencia')">Transferir</AppButton>
         </div>
 
         <form v-if="accion" class="mt-6 grid gap-5 border-t border-[var(--color-line)] pt-6 md:grid-cols-3" @submit.prevent="ejecutarMovimiento">
@@ -268,8 +300,9 @@ function etiquetaMovimiento(tipo: string) {
             <AppInput v-model="transferencia.motivo" label="Motivo" required />
             <div class="md:col-span-3"><AppInput v-model="transferencia.observaciones" label="Observaciones" /></div>
           </template>
-          <div class="md:col-span-3">
+          <div class="md:col-span-3 flex gap-3">
             <AppButton type="submit" :loading="procesando">Confirmar operación</AppButton>
+            <AppButton variant="ghost" @click="cancelarMovimiento">Cancelar</AppButton>
           </div>
         </form>
       </section>

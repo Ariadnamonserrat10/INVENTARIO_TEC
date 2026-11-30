@@ -7,6 +7,7 @@ export interface AuthUser {
   rol_codigo: string
   rol_nombre: string
   debe_cambiar_password: boolean
+  tutorial_visto: boolean
 }
 
 interface AuthRespuesta {
@@ -89,10 +90,17 @@ export const useAuth = () => {
   const nombreSistema = computed(() => String(configuracion.value.nombre_sistema ?? 'SIGAI'))
   const colorAcento = computed(() => String(configuracion.value.color_acento ?? '#173A5E'))
 
+  async function marcarTutorial(visto: boolean): Promise<void> {
+    await $fetch('/api/auth/tutorial', {
+      method: 'POST', credentials: 'include', body: { visto }
+    })
+    if (usuario.value) usuario.value.tutorial_visto = visto
+  }
+
   return {
     usuario, permisos, configuracion, cargando,
     fetchMe, login, logout, cambiarPassword, tienePermiso,
     nombreInstitucion, nombreSistema, colorAcento,
-    mensajeDe
+    marcarTutorial, mensajeDe
   }
 }

@@ -31,6 +31,11 @@ const unidades = ref<Array<{ codigo_individual: string; numero_serie: string }>>
 const imagenUrl = ref('')
 const codigoPreview = ref('')
 
+const cambios = useCambiosSinGuardar([form, unidades, imagenUrl], {
+  mensaje: 'Este registro aún no se guarda. ¿Quieres salir y perder los datos capturados?'
+})
+cambios.protegerRuta()
+
 /** El folio definitivo lo emite el servidor al guardar; aquí sólo se previsualiza para los códigos individuales. */
 watch(() => form.categoria_id, async (categoriaId) => {
   codigoPreview.value = ''
@@ -120,6 +125,7 @@ async function guardar() {
       method: 'POST', credentials: 'include', body: cuerpo
     })
     notificar(`Artículo registrado con código ${creado.codigo_inventario}.`, 'exito')
+    cambios.sincronizar()
     await navigateTo(`/inventario/${creado.id}`)
   } catch {
     error.value = 'No se pudo registrar el artículo. Revisa los campos obligatorios.'
@@ -153,7 +159,7 @@ async function guardar() {
       tono="advertencia"
     />
 
-    <form novalidate @submit.prevent="guardar">
+    <form novalidate data-tutorial="wizard-inventario" @submit.prevent="guardar">
       <AppWizard
         v-model="paso"
         :pasos="pasos"

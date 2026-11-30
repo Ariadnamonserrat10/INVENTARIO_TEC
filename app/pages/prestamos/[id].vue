@@ -124,6 +124,16 @@ const cancelando = ref(false)
 const motivo = ref('')
 
 async function accion(nombre: 'autorizar' | 'entregar' | 'cancelar') {
+  if (nombre === 'cancelar') {
+    const { pedir } = useConfirmacion()
+    const acepta = await pedir({
+      titulo: 'Cancelar solicitud',
+      mensaje: 'La solicitud pasará a cancelada y el motivo quedará en la auditoría. ¿Confirmas?',
+      aceptar: 'Cancelar solicitud',
+      tono: 'danger'
+    })
+    if (!acepta) return
+  }
   fallo.value = ''
   mensaje.value = ''
   if (nombre === 'entregar' && !entregadoPor.value) {
@@ -140,6 +150,7 @@ async function accion(nombre: 'autorizar' | 'entregar' | 'cancelar') {
     })
     mensaje.value = 'Operación registrada correctamente.'
     cancelando.value = false
+    cambios.sincronizar()
     notificar('Operación registrada correctamente.', 'exito')
     await refresh()
   } catch (e) {
@@ -210,6 +221,21 @@ const observacionesDevolucion = ref('')
 const itemsDevolucion = ref<ItemDevolucion[]>([])
 const articulosNoDevolubles = ref<string[]>([])
 
+const cambios = useCambiosSinGuardar([motivo, entregadoPor, itemsDevolucion, observacionesDevolucion], {
+  mensaje: 'Hay datos sin guardar en este expediente. ¿Quieres salir y perderlos?'
+})
+cambios.protegerRuta()
+const confirmarCierreDevolucion = () => cambios.confirmarDescartar()
+
+async function alternarCancelacion() {
+  if (cancelando.value) {
+    if (await cambios.confirmarDescartar()) cancelando.value = false
+    return
+  }
+  cancelando.value = true
+  cambios.sincronizar()
+}
+
 const puedeRegistrarDevolucion = computed(() => {
   if (!data.value) return false
   return data.value.detalles.some((detalle) => detalle.pendiente > 0 && (
@@ -223,8 +249,9 @@ const pasosDevolucion = [
   { titulo: 'Confirmación', descripcion: 'Revisión final', Icono: Check }
 ]
 
-function abrirDevolucion() {
+async function abrirDevolucion() {
   if (!data.value) return
+  if (!(await cambios.confirmarDescartar())) return
   const items: ItemDevolucion[] = []
   const omitidos: string[] = []
   for (const detalle of data.value.detalles.filter((item) => item.pendiente > 0)) {
@@ -260,6 +287,7 @@ function abrirDevolucion() {
   observacionesDevolucion.value = ''
   pasoDevolucion.value = 0
   devolucionAbierta.value = true
+  cambios.sincronizar()
 }
 
 const unidadesCondicion = computed(() => itemsDevolucion.value.flatMap((item) => item.unidades.slice(0, Number(item.cantidad))))
@@ -297,6 +325,7 @@ async function registrarDevolucion() {
       }
     })
     devolucionAbierta.value = false
+    cambios.sincronizar()
     notificar(`Devolución ${resultado.folio} registrada.`, 'exito')
     await refresh()
   } catch (e) {
@@ -393,7 +422,7 @@ async function registrarDevolucion() {
             </button>
             <button
               v-if="auth.tienePermiso('devoluciones.registrar') && ['entregado','en_prestamo','vencido','devuelto_parcialmente','con_incidencia'].includes(data.prestamo.estado) && puedeRegistrarDevolucion"
-              type="button" class="sigai-btn sigai-btn--primary" @click="abrirDevolucion"
+              type="button" class="sigai-btn sigai-btn--primary" data-tutorial="devolucion-abrir" @click="abrirDevolucion"
             >
               <component :is="Undo2" :size="16" /> Registrar devolución
             </button>
@@ -406,7 +435,7 @@ async function registrarDevolucion() {
             </button>
             <button
               v-if="auth.tienePermiso('prestamos.autorizar') && ['pendiente_autorizacion','autorizado'].includes(data.prestamo.estado)"
-              type="button" class="sigai-btn sigai-btn--danger" :disabled="procesando" @click="cancelando = !cancelando"
+              type="button" class="sigai-btn sigai-btn--danger" :disabled="procesando" @click="alternarCancelacion"
             >
               <component :is="X" :size="16" /> Cancelar solicitud
             </button>
@@ -539,6 +568,8 @@ async function registrarDevolucion() {
       titulo="Registrar devolución"
       subtitulo="Recepciona bienes y verifica su condición"
       ancho="max-w-4xl"
+      data-tutorial="devolucion-modal"
+      :before-close="confirmarCierreDevolucion"
       @cerrar="devolucionAbierta = false"
     >
       <form novalidate @submit.prevent="registrarDevolucion">

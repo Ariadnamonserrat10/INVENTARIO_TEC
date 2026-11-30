@@ -18,6 +18,11 @@ const guardando = ref(false)
 const contenido = ref('')
 const activar = ref(false)
 
+const cambios = useCambiosSinGuardar([contenido, activar], {
+  mensaje: 'La nueva versión todavía no se guarda. ¿Quieres salir y perder el texto?'
+})
+cambios.protegerRuta()
+
 async function cargar() {
   try {
     terminos.value = await $fetch<Termino[]>('/api/terminos', { credentials: 'include' })
@@ -41,6 +46,7 @@ async function crear() {
       : 'Nueva versión creada. Puedes activarla cuando lo decidas.'
     contenido.value = ''
     activar.value = false
+    cambios.sincronizar()
     await cargar()
   } catch (e) {
     fallo.value = (e as { statusMessage?: string })?.statusMessage ?? 'No se pudo crear la versión.'
@@ -51,6 +57,13 @@ async function crear() {
 
 async function activarVersion(termino: Termino) {
   if (termino.activo) return
+  const { pedir } = useConfirmacion()
+  const acepta = await pedir({
+    titulo: 'Activar versión',
+    mensaje: `La versión ${termino.version} reemplazará a la vigente en los nuevos préstamos. ¿Continuar?`,
+    aceptar: 'Activar versión'
+  })
+  if (!acepta) return
   mensaje.value = ''
   fallo.value = ''
   guardando.value = true

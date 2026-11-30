@@ -43,7 +43,31 @@ const procesando = ref(false)
 const cancelando = ref(false)
 const motivo = ref('')
 
+const cambios = useCambiosSinGuardar([motivo], {
+  mensaje: 'El motivo de cancelación no se ha guardado. ¿Quieres salir y perderlo?'
+})
+cambios.protegerRuta()
+
+async function alternarCancelacion() {
+  if (cancelando.value) {
+    if (await cambios.confirmarDescartar()) cancelando.value = false
+    return
+  }
+  cancelando.value = true
+  cambios.sincronizar()
+}
+
 async function accion(nombre: 'autorizar' | 'confirmar' | 'cancelar') {
+  if (nombre === 'cancelar') {
+    const { pedir } = useConfirmacion()
+    const acepta = await pedir({
+      titulo: 'Cancelar apartado',
+      mensaje: 'La reserva se liberará y el motivo quedará en la auditoría. ¿Confirmas la cancelación?',
+      aceptar: 'Cancelar apartado',
+      tono: 'danger'
+    })
+    if (!acepta) return
+  }
   fallo.value = ''
   mensaje.value = ''
   procesando.value = true
@@ -54,6 +78,7 @@ async function accion(nombre: 'autorizar' | 'confirmar' | 'cancelar') {
     })
     mensaje.value = 'Operación registrada correctamente.'
     cancelando.value = false
+    cambios.sincronizar()
     await refresh()
   } catch {
     fallo.value = 'No se pudo completar la operación. Verifica el estado actual del apartado.'
@@ -123,7 +148,7 @@ function etiquetaEstado(estado: string) {
               v-if="auth.tienePermiso('apartados.cancelar') && ['pendiente_autorizacion','autorizado','apartado','vencido'].includes(data.apartado.estado)"
               variant="ghost"
               :loading="procesando"
-              @click="cancelando = !cancelando"
+              @click="alternarCancelacion"
             >
               Cancelar
             </AppButton>

@@ -19,6 +19,7 @@ export interface UsuarioSesion {
   rol_codigo: string
   rol_nombre: string
   debe_cambiar_password: boolean
+  tutorial_visto: boolean
   sesion_id: string
 }
 
@@ -33,7 +34,7 @@ export async function getUserFromEvent(event: H3Event): Promise<UsuarioSesion | 
 
   const { rows } = await useDb().query<UsuarioSesion & { ultima_actividad_en: Date }>(
     `SELECT u.id, u.nombre, u.apellidos, u.nombre_usuario, u.correo, u.rol_id,
-            u.debe_cambiar_password, r.codigo AS rol_codigo, r.nombre AS rol_nombre,
+            u.debe_cambiar_password, u.tutorial_visto, r.codigo AS rol_codigo, r.nombre AS rol_nombre,
             s.id AS sesion_id, s.ultima_actividad_en
        FROM sesiones s
        JOIN usuarios u ON u.id = s.usuario_id

@@ -82,6 +82,13 @@ async function ejecutar(id: number, accion: 'autorizar' | 'entregar') {
 }
 
 async function vencer() {
+  const { pedir } = useConfirmacion()
+  const acepta = await pedir({
+    titulo: 'Procesar vencimientos',
+    mensaje: 'Se marcarán como vencidos los préstamos con fecha límite pasada. Esta acción queda en auditoría. ¿Continuar?',
+    aceptar: 'Procesar vencidos'
+  })
+  if (!acepta) return
   fallo.value = ''
   mensaje.value = ''
   procesando.value = true
@@ -155,7 +162,7 @@ function cambiarPagina(delta: number) {
       <AppSkeleton :lineas="5" altura="h-5" />
     </div>
 
-    <div v-else-if="data" class="sigai-panel mt-6 overflow-x-auto">
+    <div v-else-if="data" class="sigai-panel mt-6 overflow-x-auto" data-tutorial="devoluciones-entrada">
       <table class="sigai-table min-w-[1180px]">
         <thead>
           <tr>

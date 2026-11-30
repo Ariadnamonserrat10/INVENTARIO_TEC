@@ -54,6 +54,24 @@ npm run dev
 
 Acceso inicial: usuario `superadmin`, contraseña la de `SUPERADMIN_PASSWORD`. El sistema obliga a cambiarla en el primer ingreso.
 
+## Instalación limpia y red
+
+Para preparar una base lista para entregar (sin inventario, movimientos, apartados, préstamos, incidencias, catálogos ni auditoría, pero con roles, permisos, configuración, términos y `superadmin`):
+
+```powershell
+npm run instalar
+npm run build
+npm run iniciar
+```
+
+`instalar` genera o conserva credenciales, crea la base, aplica migraciones, siembra los datos base y ejecuta la limpieza. `iniciar` elige un puerto libre, fija `NITRO_HOST=0.0.0.0` e imprime las URLs locales y de red. La IP de la red nunca se guarda en `.env`: el navegador siempre llama a `/api` de forma relativa y la base se conecta por `127.0.0.1`.
+
+Si ya existe una instalación y sólo se quiere dejar limpia la base:
+
+```powershell
+npm run limpiar:bd
+```
+
 ## Verificación
 
 ```powershell

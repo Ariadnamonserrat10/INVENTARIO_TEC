@@ -80,6 +80,13 @@ async function ejecutar(id: number, accion: 'autorizar' | 'confirmar') {
 }
 
 async function vencer() {
+  const { pedir } = useConfirmacion()
+  const acepta = await pedir({
+    titulo: 'Procesar vencimientos',
+    mensaje: 'Se marcarán como vencidos los apartados con fecha límite pasada y se liberarán sus existencias. ¿Continuar?',
+    aceptar: 'Procesar vencidos'
+  })
+  if (!acepta) return
   fallo.value = ''
   mensaje.value = ''
   procesando.value = true

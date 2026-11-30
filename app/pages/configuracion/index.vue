@@ -33,6 +33,11 @@ const mensaje = ref('')
 const fallo = ref('')
 const guardando = ref(false)
 
+const cambios = useCambiosSinGuardar([formulario], {
+  mensaje: 'La configuración tiene cambios sin guardar. ¿Quieres salir y perderlos?'
+})
+cambios.protegerRuta()
+
 async function cargar() {
   try {
     registros.value = await $fetch<Entrada[]>('/api/configuracion', { credentials: 'include' })
@@ -40,6 +45,7 @@ async function cargar() {
       const valor = registros.value.find((r) => r.clave === campo.clave)?.valor
       formulario[campo.clave] = valor === undefined || valor === null ? '' : String(valor)
     }
+    cambios.sincronizar()
   } catch {
     fallo.value = 'No se pudo cargar la configuración institucional.'
   }

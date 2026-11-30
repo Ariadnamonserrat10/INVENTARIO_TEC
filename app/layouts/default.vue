@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const auth = useAuth()
 const shell = useShell()
+useTutorial().observarPrimerAcceso()
 const anio = new Date().getFullYear()
 const color = computed(() => {
   const valor = auth.colorAcento.value
@@ -28,5 +29,7 @@ useHead({
       </footer>
     </div>
     <AppToasts />
+    <ConfirmacionGlobal />
+    <GuiaTutorial />
   </div>
 </template>

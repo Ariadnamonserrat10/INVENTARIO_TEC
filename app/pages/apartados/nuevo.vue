@@ -32,6 +32,11 @@ const solicitante = reactive({
   numero_control: '', carrera: '', semestre: '', area_id: ''
 })
 
+const cambios = useCambiosSinGuardar([form, solicitante, modoSolicitante], {
+  mensaje: 'El apartado todavía no se guarda. ¿Quieres salir y perder los datos capturados?'
+})
+cambios.protegerRuta()
+
 const pasos = [
   { titulo: 'Bien y vigencia', descripcion: 'Reserva y fechas', Icono: CalendarClock },
   { titulo: 'Solicitante', descripcion: 'Quién recibe', Icono: UserRound },
@@ -111,6 +116,7 @@ async function guardar() {
       method: 'POST', credentials: 'include', body: cuerpo
     })
     notificar(`Apartado ${creado.folio} registrado.`, 'exito')
+    cambios.sincronizar()
     await navigateTo(`/apartados/${creado.id}`)
   } catch {
     error.value = 'No se pudo registrar el apartado. Revisa la disponibilidad, la fecha límite y los datos del solicitante.'
@@ -139,7 +145,7 @@ async function guardar() {
     <AlertBanner v-if="error" tono="error" titulo="Revisa el formulario" :texto="error" cerrable @cerrar="error = ''" />
     <AlertBanner v-if="!articulos.length" titulo="Sin artículos disponibles" texto="Registra inventario con existencias antes de crear un apartado." tono="advertencia" />
 
-    <form novalidate @submit.prevent="guardar">
+    <form novalidate data-tutorial="wizard-apartado" @submit.prevent="guardar">
       <AppWizard v-model="paso" :pasos="pasos" :validos="validos" :finalizando="enviando" texto-finalizar="Reservar bienes">
         <template #paso-1>
           <AppCard titulo="Bien y vigencia" kicker="Paso 01" :Icono="pasos[0]!.Icono">

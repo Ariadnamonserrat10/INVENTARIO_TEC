@@ -58,6 +58,12 @@ const nuevo = reactive({
   nombre: '', apellidos: '', nombre_usuario: '', rol_id: '', password: '', imagen_url: ''
 })
 
+const cambios = useCambiosSinGuardar([nuevo, edicion, marcados], {
+  mensaje: 'Hay cambios sin guardar en esta pantalla. ¿Quieres salir y perderlos?'
+})
+cambios.protegerRuta()
+const confirmarCierre = () => cambios.confirmarDescartar()
+
 const rolesOpciones = computed(() => roles.value.map((rol) => ({ value: rol.id, label: rol.nombre })))
 const pasos = [
   { titulo: 'Identidad', descripcion: 'Datos personales' },
@@ -95,6 +101,7 @@ async function cargar() {
       permisos.value = datos.permisos
       if (!seleccionId.value && roles.value.length) seleccionId.value = roles.value[0]!.id
       seleccionarRol()
+      cambios.sincronizar()
     }
   } catch {
     fallo.value = 'No se pudieron cargar usuarios, roles o permisos.'
@@ -115,6 +122,7 @@ function abrirNuevo() {
   mensaje.value = ''
   fallo.value = ''
   modalNuevo.value = true
+  cambios.sincronizar()
 }
 
 async function crear() {
@@ -137,6 +145,7 @@ async function crear() {
       }
     })
     modalNuevo.value = false
+    cambios.sincronizar()
     mensaje.value = 'Cuenta creada. Deberá cambiar la contraseña en su primer acceso.'
     await cargar()
   } catch (e) {
@@ -155,10 +164,21 @@ function seleccionar(usuario: Usuario) {
   })
   mensaje.value = ''
   fallo.value = ''
+  cambios.sincronizar()
 }
 
 async function guardarEdicion() {
   if (!editando.value) return
+  if (editando.value.activo && !edicion.activo) {
+    const { pedir } = useConfirmacion()
+    const acepta = await pedir({
+      titulo: 'Desactivar cuenta',
+      mensaje: `${editando.value.nombre_usuario} perderá el acceso y sus sesiones activas se cerrarán. ¿Confirmar?`,
+      aceptar: 'Desactivar cuenta',
+      tono: 'danger'
+    })
+    if (!acepta) return
+  }
   procesando.value = true
   mensaje.value = ''
   fallo.value = ''
@@ -178,6 +198,7 @@ async function guardarEdicion() {
       }
     })
     editando.value = null
+    cambios.sincronizar()
     mensaje.value = 'Cuenta actualizada y registrada en auditoría.'
     await cargar()
   } catch (e) {
@@ -198,6 +219,7 @@ async function guardarPermisos() {
       method: 'PATCH', credentials: 'include', body: { permisos: codigos }
     })
     roles.value = roles.value.map((item) => item.id === actualizado.id ? { ...item, permisos: actualizado.permisos } : item)
+    cambios.sincronizar()
     mensaje.value = `Permisos de ${rol.value.nombre} actualizados y auditados.`
   } catch (e) {
     fallo.value = auth.mensajeDe(e, 'No se pudieron guardar los permisos.')
@@ -286,6 +308,8 @@ function fecha(valor: string | null) {
       titulo="Nueva cuenta"
       subtitulo="Registro por pasos · los datos quedan sujetos a auditoría"
       ancho="max-w-2xl"
+      data-tutorial="usuario-nuevo"
+      :before-close="confirmarCierre"
       @cerrar="modalNuevo = false"
     >
       <form novalidate @submit.prevent="crear">
@@ -329,6 +353,8 @@ function fecha(valor: string | null) {
       :titulo="editando ? `Editar ${editando.nombre_usuario}` : ''"
       subtitulo="Los cambios se registran en la auditoría"
       ancho="max-w-2xl"
+      data-tutorial="usuario-editar"
+      :before-close="confirmarCierre"
       @cerrar="editando = null"
     >
       <form v-if="editando && auth.tienePermiso('usuarios.editar')" class="grid gap-4 sm:grid-cols-2" @submit.prevent="guardarEdicion">
