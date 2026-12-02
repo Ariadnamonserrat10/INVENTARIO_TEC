@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { deleteCookie, getCookie, getHeader, getRequestIP, setCookie } from 'h3'
+import { deleteCookie, getCookie, getHeader, getRequestIP, getRequestProtocol, setCookie } from 'h3'
 import { useDb } from './db'
 import { fail } from './errores'
 import { hashToken } from './password.mjs'
@@ -95,9 +95,12 @@ export async function requirePermission(event: H3Event, codigo: string): Promise
 }
 
 export function setSessionCookie(event: H3Event, token: string, horas = HORAS_SESION): void {
+  // La cookie sólo se marca Secure cuando la petición llegó por HTTPS. Así el
+  // acceso por http://IP-DE-LA-RED:PUERTO sigue funcionando al cambiar de red,
+  // sin obligar a reconfigurar ni a montar un certificado.
   setCookie(event, COOKIE_SESION, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: getRequestProtocol(event) === 'https',
     sameSite: 'lax',
     path: '/',
     maxAge: horas * 60 * 60

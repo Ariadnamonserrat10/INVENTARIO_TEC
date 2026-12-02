@@ -17,6 +17,8 @@
     "instalar": "node scripts/instalar.mjs",
     "iniciar": "node scripts/iniciar.mjs",
     "limpiar:bd": "node scripts/limpiar-bd.mjs --confirmar",
+    "exportar:bd": "node scripts/exportar-bd.mjs",
+    "empaquetar": "node scripts/empaquetar.mjs",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
     "check": "npm run typecheck && npm test"

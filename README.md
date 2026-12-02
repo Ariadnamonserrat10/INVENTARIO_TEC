@@ -72,6 +72,30 @@ Si ya existe una instalación y sólo se quiere dejar limpia la base:
 npm run limpiar:bd
 ```
 
+## Exportar la base de datos
+
+```powershell
+npm run exportar:bd
+```
+
+Genera en `respaldos/` una copia binaria `sigai-FECHA.dump` (para `pg_restore`) y un volcado legible `sigai-FECHA.sql` (para `psql`). Detecta `pg_dump` en el PATH o en la instalación de PostgreSQL; si está en otra ruta, define `PG_DUMP` con la ruta completa.
+
+## Paquete portátil para entregar
+
+```powershell
+npm run build
+npm run empaquetar
+```
+
+Crea `dist/SIGAI-VERSIÓN-FECHA.zip` con la aplicación compilada, Node incluido, los scripts de instalación, las migraciones y la configuración de `.env` ya generada. Al descomprimirlo en el equipo destino:
+
+- `INSTALAR.cmd` pide la contraseña del rol `postgres` local, crea la base, aplica migraciones, siembra los datos base y deja la base limpia. Exige escribir `INSTALAR` para confirmar.
+- `INICIAR.cmd` levanta el servidor y muestra la URL local y las URLs de red.
+- `EXPORTAR-BD.cmd` guarda los respaldos en `respaldos/`.
+- `LIMPIAR-BD.cmd` exige escribir `LIMPIAR` antes de borrar datos operativos.
+
+No es necesario instalar Node en el equipo destino. PostgreSQL sí debe estar instalado y en ejecución.
+
 ## Verificación
 
 ```powershell
@@ -83,7 +107,7 @@ Comprueba tipos y ejecuta pruebas unitarias de hashing, tokens y normalización.
 ## Seguridad
 
 - Ninguna contraseña en texto plano; hash `scrypt` con salt por usuario.
-- Cookies `httpOnly`, `sameSite=lax` y `secure` en producción; solo `sha256(token)` en BD.
+- Cookies `httpOnly` y `sameSite=lax`; `secure` sólo cuando la petición llega por HTTPS, para que el acceso por `http://IP-DE-RED` siga funcionando. Sólo `sha256(token)` en BD.
 - Permisos verificados en servidor, no solo en la interfaz.
 - Auditoría y movimientos protegidos contra `UPDATE`/`DELETE`.
 - Consultas parametrizadas y traducción segura de errores de BD.
