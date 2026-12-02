@@ -18,6 +18,7 @@
     "iniciar": "node scripts/iniciar.mjs",
     "limpiar:bd": "node scripts/limpiar-bd.mjs --confirmar",
     "exportar:bd": "node scripts/exportar-bd.mjs",
+    "superadmin:password": "node scripts/cambiar-superadmin.mjs",
     "empaquetar": "node scripts/empaquetar.mjs",
     "empaquetar:exe": "node scripts/generar-exe.mjs",
     "test": "vitest run",

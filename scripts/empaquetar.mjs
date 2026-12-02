@@ -68,7 +68,8 @@ const entradas = [
   'migrate.mjs',
   'seed.mjs',
   'limpiar-bd.mjs',
-  'exportar-bd.mjs'
+  'exportar-bd.mjs',
+  'cambiar-superadmin.mjs'
 ]
 const esbuild = join(raiz, 'node_modules', 'esbuild', 'bin', 'esbuild')
 if (!existsSync(esbuild)) throw new Error('Falta esbuild. Ejecuta npm install antes de empaquetar.')
@@ -156,6 +157,19 @@ echo.
 pause
 `)
 
+escribirCmd('CAMBIAR-CLAVE.cmd', `@echo off
+title SIGAI - Cambiar contrasena de superadmin
+cd /d "%~dp0"
+echo.
+echo  Escribe la nueva contrasena de superadmin (minimo 10 caracteres).
+echo  Se guardara en la base y en .env.
+echo.
+set /p CLAVE=Nueva contrasena: 
+node\\node.exe scripts\\cambiar-superadmin.mjs "%CLAVE%"
+echo.
+pause
+`)
+
 writeFileSync(join(destino, 'LEEME.txt'), `SIGAI - Paquete listo para instalar
 ====================================
 
@@ -182,6 +196,7 @@ Acceso inicial
 Usuario: superadmin
 Contrasena: la definida en SUPERADMIN_PASSWORD dentro de .env
 El sistema pedira cambiarla en el primer ingreso.
+Para definirla sin entrar al sistema, ejecuta CAMBIAR-CLAVE.cmd.
 
 Red e IP
 --------
@@ -189,6 +204,13 @@ El servidor escucha en todas las interfaces y el navegador usa rutas
 relativas /api. Si cambia la IP del equipo, la base sigue conectada por
 127.0.0.1 y solo debes abrir la nueva URL que muestra INICIAR.cmd.
 No edites .env con la IP de la red.
+
+Varias maquinas
+---------------
+En este equipo (maestro) instala con SIGAI-Instalador.exe.
+En las demas maquinas usa SIGAI-Cliente.exe: busca el maestro en la red
+local automaticamente y guarda la direccion. Si cambia la IP, la vuelve
+a buscar; si hay internet configurado, usa esa direccion de respaldo.
 
 Exportar la base
 ----------------

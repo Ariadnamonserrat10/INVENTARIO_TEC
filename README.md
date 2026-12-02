@@ -54,6 +54,14 @@ npm run dev
 
 Acceso inicial: usuario `superadmin`, contraseña la de `SUPERADMIN_PASSWORD`. El sistema obliga a cambiarla en el primer ingreso.
 
+Para definirla directamente, sin entrar al sistema (también actualiza `.env`):
+
+```powershell
+npm run superadmin:password -- "NuevaClaveSegura"
+```
+
+En el paquete instalado equivale a `CAMBIAR-CLAVE.cmd`.
+
 ## Instalación limpia y red
 
 Para preparar una base lista para entregar (sin inventario, movimientos, apartados, préstamos, incidencias, catálogos ni auditoría, pero con roles, permisos, configuración, términos y `superadmin`):
@@ -97,6 +105,19 @@ Crea `dist/SIGAI-Instalador-VERSIÓN.exe`. Al ejecutarlo:
 - Al terminar abre `INSTALAR.cmd` (nuevo) o `INICIAR.cmd` (actualización).
 
 El ejecutable no está firmado digitalmente, así que Windows puede mostrar un aviso de SmartScreen por ser un programa generado localmente.
+
+## Varias máquinas: maestro y clientes
+
+El sistema usa **un solo servidor maestro** con PostgreSQL. Las demás máquinas no necesitan base de datos ni una copia esclava: usan `dist/SIGAI-Cliente-VERSIÓN.exe`.
+
+- El maestro escucha en toda la red con `NITRO_HOST=0.0.0.0` y anuncia su dirección por UDP (puerto `41234`).
+- El cliente busca el maestro automáticamente en la red local; no hay que escribir la IP.
+- Si cambia la IP del maestro, el cliente vuelve a buscarlo y actualiza la dirección guardada.
+- Si se configura una URL de internet, el cliente la usa como respaldo cuando no está en la red local.
+- La base sigue en `127.0.0.1` del maestro; nunca se expone a la red.
+- La URL por nombre del equipo (`http://NOMBRE-EQUIPO:3001`) tampoco cambia con la IP.
+
+Guía completa de red, internet, DDNS, túneles y cortes de conexión: [`docs/red-multimaquina.md`](docs/red-multimaquina.md).
 
 ## Paquete portátil para entregar
 

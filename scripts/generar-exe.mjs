@@ -33,33 +33,44 @@ const paquete = paquetes
   .sort((a, b) => b.fecha - a.fecha)[0].ruta
 
 const version = JSON.parse(readFileSync(join(raiz, 'package.json'), 'utf8')).version ?? '0.0.0'
-const salida = join(dist, `SIGAI-Instalador-${version}.exe`)
-const fuente = join(raiz, 'scripts', 'instalador', 'Program.cs')
 
-console.log(`[+] Paquete base: ${paquete}`)
-console.log('[+] Compilando instalador .exe…')
-
-const compilacion = spawnSync(
-  csc,
-  [
+function compilar(fuente, salida, recursos = []) {
+  const argumentos = [
     '/nologo',
     '/target:exe',
     '/platform:anycpu',
     '/optimize+',
     '/codepage:65001',
     `/out:${salida}`,
-    `/resource:${paquete},SIGAI.zip`,
+    ...recursos,
     '/r:System.dll',
     '/r:System.Core.dll',
     fuente
-  ],
-  { stdio: 'inherit', env: process.env }
+  ]
+  const resultado = spawnSync(csc, argumentos, { stdio: 'inherit', env: process.env })
+  if (resultado.error) throw resultado.error
+  if (resultado.status !== 0) throw new Error(`No se pudo compilar ${fuente}.`)
+  return statSync(salida).size
+}
+
+const instalador = join(dist, `SIGAI-Instalador-${version}.exe`)
+console.log(`[+] Paquete base: ${paquete}`)
+console.log('[+] Compilando instalador maestro .exe…')
+const bytesInstalador = compilar(
+  join(raiz, 'scripts', 'instalador', 'Program.cs'),
+  instalador,
+  [`/resource:${paquete},SIGAI.zip`]
 )
 
-if (compilacion.error) throw compilacion.error
-if (compilacion.status !== 0) throw new Error('No se pudo compilar el instalador.')
+const cliente = join(dist, `SIGAI-Cliente-${version}.exe`)
+console.log('[+] Compilando cliente .exe…')
+const bytesCliente = compilar(
+  join(raiz, 'scripts', 'cliente', 'Program.cs'),
+  cliente
+)
 
-const bytes = statSync(salida).size
-console.log(`\n[+] Instalador EXE generado: ${salida}`)
-console.log(`    Tamaño: ${(bytes / 1024 / 1024).toFixed(1)} MB`)
-console.log('    Doble clic para instalar. Incluye el paquete, Node y los scripts.')
+console.log(`\n[+] Instalador maestro: ${instalador}`)
+console.log(`    ${(bytesInstalador / 1024 / 1024).toFixed(1)} MB · incluye base de datos y servidor`)
+console.log(`[+] Cliente de red:     ${cliente}`)
+console.log(`    ${(bytesCliente / 1024).toFixed(0)} KB · se conecta al servidor maestro`)
+console.log('    Instala el maestro en una sola máquina; en las demás usa el cliente.')
