@@ -80,6 +80,24 @@ npm run exportar:bd
 
 Genera en `respaldos/` una copia binaria `sigai-FECHA.dump` (para `pg_restore`) y un volcado legible `sigai-FECHA.sql` (para `psql`). Detecta `pg_dump` en el PATH o en la instalación de PostgreSQL; si está en otra ruta, define `PG_DUMP` con la ruta completa.
 
+## Instalador para Windows
+
+```powershell
+npm run build
+npm run empaquetar:exe
+```
+
+Crea `dist/SIGAI-Instalador-VERSIÓN.exe`. Al ejecutarlo:
+
+- Pide escribir `INSTALAR` (instalación nueva) o `ACTUALIZAR` (si ya existe).
+- Extrae la aplicación, Node, los scripts y las migraciones.
+- Instala en `C:\SIGAI` si existe y tiene permisos; si no, en `%LOCALAPPDATA%\SIGAI`.
+- Crea un acceso directo en el escritorio y en el menú Inicio.
+- En una actualización conserva el `.env` y la base actual; no borra respaldos.
+- Al terminar abre `INSTALAR.cmd` (nuevo) o `INICIAR.cmd` (actualización).
+
+El ejecutable no está firmado digitalmente, así que Windows puede mostrar un aviso de SmartScreen por ser un programa generado localmente.
+
 ## Paquete portátil para entregar
 
 ```powershell

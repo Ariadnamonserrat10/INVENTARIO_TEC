@@ -19,6 +19,7 @@
     "limpiar:bd": "node scripts/limpiar-bd.mjs --confirmar",
     "exportar:bd": "node scripts/exportar-bd.mjs",
     "empaquetar": "node scripts/empaquetar.mjs",
+    "empaquetar:exe": "node scripts/generar-exe.mjs",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
     "check": "npm run typecheck && npm test"
