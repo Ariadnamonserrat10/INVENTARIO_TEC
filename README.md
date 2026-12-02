@@ -88,6 +88,35 @@ npm run exportar:bd
 
 Genera en `respaldos/` una copia binaria `sigai-FECHA.dump` (para `pg_restore`) y un volcado legible `sigai-FECHA.sql` (para `psql`). Detecta `pg_dump` en el PATH o en la instalación de PostgreSQL; si está en otra ruta, define `PG_DUMP` con la ruta completa.
 
+Para restaurar un `.dump` (por ejemplo, en la máquina maestra nueva):
+
+```powershell
+npm run restaurar:bd -- "respaldos/sigai-FECHA.dump"
+```
+
+Sin ruta usa el `.dump` más reciente de `respaldos/`. Pide escribir `RESTAURAR`, cierra las conexiones abiertas y reemplaza el contenido de la base. En el paquete instalado equivale a `RESTAURAR-BD.cmd`.
+
+## Trasladar el sistema a otra máquina maestra
+
+```powershell
+npm run exportar:bd
+npm run empaquetar:exe
+npm run exportar:maestro
+```
+
+Crea `dist/SIGAI-Maestro-VERSIÓN-FECHA.zip` con el instalador completo, el respaldo `.dump` más reciente y `LEEME-MAESTRO.txt`.
+
+En la máquina que será la maestra:
+
+1. Instala PostgreSQL 14 o superior y ten la contraseña de `postgres`.
+2. Descomprime el kit y ejecuta el instalador; escribe `INSTALAR` y luego la contraseña de `postgres`.
+3. Copia el `.dump` del kit a la carpeta `respaldos/` de la instalación.
+4. Ejecuta `RESTAURAR-BD.cmd` y escribe `RESTAURAR`.
+5. Ejecuta `INICIAR.cmd`.
+6. **Apaga el servidor de la máquina anterior** para no tener dos maestros con la misma base.
+
+Las demás máquinas no cambian: su `SIGAI-Cliente.exe` vuelve a descubrir al maestro nuevo en la red. Si tienen configurada una URL de internet, hay que actualizarla a la del maestro nuevo.
+
 ## Instalador para Windows
 
 ```powershell
@@ -131,6 +160,8 @@ Crea `dist/SIGAI-VERSIÓN-FECHA.zip` con la aplicación compilada, Node incluido
 - `INSTALAR.cmd` pide la contraseña del rol `postgres` local, crea la base, aplica migraciones, siembra los datos base y deja la base limpia. Exige escribir `INSTALAR` para confirmar.
 - `INICIAR.cmd` levanta el servidor y muestra la URL local y las URLs de red.
 - `EXPORTAR-BD.cmd` guarda los respaldos en `respaldos/`.
+- `RESTAURAR-BD.cmd` restaura el `.dump` más reciente y exige escribir `RESTAURAR`.
+- `CAMBIAR-CLAVE.cmd` define una nueva contraseña de `superadmin`.
 - `LIMPIAR-BD.cmd` exige escribir `LIMPIAR` antes de borrar datos operativos.
 
 No es necesario instalar Node en el equipo destino. PostgreSQL sí debe estar instalado y en ejecución.

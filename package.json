@@ -18,9 +18,11 @@
     "iniciar": "node scripts/iniciar.mjs",
     "limpiar:bd": "node scripts/limpiar-bd.mjs --confirmar",
     "exportar:bd": "node scripts/exportar-bd.mjs",
+    "restaurar:bd": "node scripts/restaurar-bd.mjs",
     "superadmin:password": "node scripts/cambiar-superadmin.mjs",
     "empaquetar": "node scripts/empaquetar.mjs",
     "empaquetar:exe": "node scripts/generar-exe.mjs",
+    "exportar:maestro": "node scripts/exportar-maestro.mjs",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
     "check": "npm run typecheck && npm test"

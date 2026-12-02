@@ -69,6 +69,7 @@ const entradas = [
   'seed.mjs',
   'limpiar-bd.mjs',
   'exportar-bd.mjs',
+  'restaurar-bd.mjs',
   'cambiar-superadmin.mjs'
 ]
 const esbuild = join(raiz, 'node_modules', 'esbuild', 'bin', 'esbuild')
@@ -170,6 +171,19 @@ echo.
 pause
 `)
 
+escribirCmd('RESTAURAR-BD.cmd', `@echo off
+title SIGAI - Restaurar base de datos
+cd /d "%~dp0"
+echo.
+echo  Reemplaza la base actual por un respaldo .dump.
+echo  Usa el respaldo mas reciente de la carpeta respaldos\\.
+echo  Los datos actuales de esta maquina se perderan.
+echo.
+node\\node.exe scripts\\restaurar-bd.mjs
+echo.
+pause
+`)
+
 writeFileSync(join(destino, 'LEEME.txt'), `SIGAI - Paquete listo para instalar
 ====================================
 
@@ -217,6 +231,13 @@ Exportar la base
 Ejecuta EXPORTAR-BD.cmd. Los archivos se guardan en respaldos\\:
 - sigai-FECHA.dump  copia binaria para pg_restore
 - sigai-FECHA.sql   volcado legible para psql
+
+Restaurar o cambiar de maestro
+------------------------------
+Copia el .dump a la carpeta respaldos\\ de la instalacion nueva y ejecuta
+RESTAURAR-BD.cmd. Escribe RESTAURAR para confirmar. Reemplaza la base
+actual por el respaldo y cierra las conexiones abiertas.
+Usa este procedimiento al mover el sistema a otra maquina maestra.
 
 Limpiar la base
 ---------------
